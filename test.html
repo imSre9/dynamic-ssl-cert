@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dynamic SSL Certificate · Test Plan</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
+
+  :root {
+    --bg:       #f8f9fc;
+    --surface:  #ffffff;
+    --border:   #e2e8f0;
+    --accent:   #0066cc;
+    --green:    #059669;
+    --yellow:   #d97706;
+    --red:      #dc2626;
+    --orange:   #ea580c;
+    --text:     #1e293b;
+    --muted:    #64748b;
+    --mono:     'JetBrains Mono', monospace;
+    --sans:     'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+    padding: 48px 24px 80px;
+  }
+
+  header {
+    max-width: 900px;
+    margin: 0 auto 56px;
+    border-left: 3px solid var(--accent);
+    padding-left: 24px;
+  }
+  header .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  header h1 {
+    font-size: clamp(26px, 4vw, 40px);
+    font-weight: 800;
+    color: #1e293b;
+    line-height: 1.15;
+  }
+  header p {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 600px;
+  }
+
+  .section {
+    max-width: 900px;
+    margin: 0 auto 48px;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 32px;
+  }
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1e293b;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin-left: auto;
+  }
+  .badge-unit    { background: #e0f2fe; color: var(--accent); border: 1px solid var(--accent); }
+  .badge-integ   { background: #d1fae5; color: var(--green);  border: 1px solid var(--green); }
+  .badge-perf    { background: #fef3c7; color: var(--yellow);  border: 1px solid var(--yellow); }
+  .badge-reload  { background: #ffedd5; color: var(--orange);  border: 1px solid var(--orange); }
+  .badge-chaos   { background: #fee2e2; color: var(--red);     border: 1px solid var(--red); }
+  .badge-gray    { background: #ede9fe; color: #7c3aed;        border: 1px solid #7c3aed; }
+
+  .cases { display: flex; flex-direction: column; gap: 12px; }
+
+  .case {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .case-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 18px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .case-head:hover { background: #f1f5f9; }
+  .case-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 60px;
+    padding-top: 2px;
+  }
+  .case-name { font-weight: 600; color: #334155; font-size: 14px; }
+  .case-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .case-status {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+    align-self: flex-start;
+  }
+  .s-critical { background: #fee2e2; color: var(--red);    border: 1px solid var(--red); }
+  .s-high     { background: #ffedd5; color: var(--orange); border: 1px solid var(--orange); }
+  .s-medium   { background: #fef3c7; color: var(--yellow); border: 1px solid var(--yellow); }
+  .s-low      { background: #d1fae5; color: var(--green);  border: 1px solid var(--green); }
+
+  .case-body {
+    border-top: 1px solid var(--border);
+    padding: 18px 18px 18px 92px;
+  }
+
+  .steps { list-style: none; counter-reset: step; }
+  .steps li {
+    counter-increment: step;
+    display: flex;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .steps li::before {
+    content: counter(step);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 20px;
+    padding-top: 2px;
+  }
+
+  pre {
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 10px 0;
+    color: #334155;
+  }
+  pre .c  { color: var(--muted); }
+  pre .k  { color: #7c3aed; }
+  pre .s  { color: var(--green); }
+  pre .n  { color: var(--accent); }
+  pre .cmd { color: var(--yellow); }
+
+  .expect {
+    background: #d1fae5;
+    border-left: 3px solid var(--green);
+    border-radius: 0 4px 4px 0;
+    padding: 10px 14px;
+    margin-top: 10px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--green);
+  }
+  .expect-fail {
+    background: #fee2e2;
+    border-left: 3px solid var(--red);
+    color: var(--red);
+  }
+  .expect-warn {
+    background: #fef3c7;
+    border-left: 3px solid var(--yellow);
+    color: var(--yellow);
+  }
+
+  .label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin-top: 14px;
+    margin-bottom: 6px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+
+  .summary {
+    max-width: 900px;
+    margin: 0 auto 48px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    text-align: center;
+  }
+  .summary-card .num {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 700;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .summary-card .lbl {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .num-total  { color: #1e293b; }
+  .num-crit   { color: var(--red); }
+  .num-high   { color: var(--orange); }
+  .num-perf   { color: var(--yellow); }
+  .num-reload { color: #a78bfa; }
+
+  hr.divider {
+    max-width: 900px;
+    margin: 0 auto 48px;
+    border: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .tip {
+    background: #e0f2fe;
+    border: 1px solid #bae6fd;
+    border-radius: 4px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #0369a1;
+    margin-top: 12px;
+  }
+  .tip strong { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tag">Tengine + Lua · Dynamic SSL Certificate</div>
+  <h1>Complete Test Plan</h1>
+  <p>Covers Unit Verification · Integration Testing · Performance Benchmark · Reload Stability · Chaos Engineering · Gray Release</p>
+</header>
+
+<div class="summary">
+  <div class="summary-card"><span class="num num-total">18</span><span class="lbl">Total Test Cases</span></div>
+  <div class="summary-card"><span class="num num-crit">5</span><span class="lbl">Critical Path</span></div>
+  <div class="summary-card"><span class="num num-high">4</span><span class="lbl">Stability</span></div>
+  <div class="summary-card"><span class="num num-perf">4</span><span class="lbl">Performance</span></div>
+  <div class="summary-card"><span class="num num-reload">3</span><span class="lbl">Reload Scenarios</span></div>
+  <div class="summary-card"><span class="num" style="color:#a78bfa">2</span><span class="lbl">Gray Release</span></div>
+</div>
+
+<hr class="divider">
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <span class="section-title">Unit Verification — Environment & Module Loading</span>
+    <span class="badge badge-unit">Unit</span>
+  </div>
+  <div class="cases">
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-01</span>
+        <div>
+          <div class="case-name">Lua Module Path & Require Availability</div>
+          <div class="case-desc">Verify acme_ssl_certs module can be properly required with correct lua_package_path</div>
+        </div>
+        <span class="case-status s-critical">Critical</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Check if lua_package_path contains <code>/opt/soft/nginx/LuaJIT/?.lua</code></li>
+          <li>Test module loading directly with LuaJIT before Tengine startup</li>
+          <li>Check error.log for module not found errors during startup</li>
+        </ul>
+        <pre><span class="cmd">## Test module loadability with LuaJIT</span>
+LUA_PATH="/opt/soft/nginx/LuaJIT/?.lua;;" \
+  luajit -e 'local m = require "acme.acme_ssl_certs"; print("OK", m)'
+
+<span class="cmd">## Start Tengine and check logs</span>
+/opt/soft/nginx/sbin/nginx -t
+grep -E "module|require|loadfile" /opt/log/nginx/error.log | head -20</pre>
+        <div class="expect">✓ LuaJIT outputs OK + table address; no module-related errors in error.log</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-02</span>
+        <div>
+          <div class="case-name">shared_dict Initialization</div>
+          <div class="case-desc">Verify ssl_certs / ssl_certs_monitor shared_dict memory allocation</div>
+        </div>
+        <span class="case-status s-critical">Critical</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Start Tengine, verify process is running via stub_status</li>
+          <li>Check shared_dict status through Lua API</li>
+          <li>Verify certificate preloading via init_worker logs</li>
+        </ul>
+        <pre><span class="cmd">## Check process status</span>
+curl -s http://127.0.0.1/stub_status
+
+<span class="cmd">## Verify init_certs execution logs</span>
+grep "Cert initialized for" /opt/log/nginx/error.log
+
+<span class="cmd">## Add temporary location to check shared_dict status (test env only)</span>
+<span class="c"># location /dict_status {
+#   content_by_lua_block {
+#     local d = ngx.shared.ssl_certs
+#     ngx.say("capacity:", d:capacity(), " free:", d:free_space())
+#   }
+# }</span></pre>
+        <div class="expect">✓ Logs show "Cert initialized for example_com" entries, no ERR level errors</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-03</span>
+        <div>
+          <div class="case-name">Timer Only Runs on Worker 0</div>
+          <div class="case-desc">Verify only one timer runs across multiple workers, doesn't scale linearly</div>
+        </div>
+        <span class="case-status s-high">High</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Configure worker_processes 4, start Tengine</li>
+          <li>Wait 30s, count "Cert hot-updated" or monitor log frequency</li>
+          <li>Verify monitor runs once every 10s (not 4 times)</li>
+        </ul>
+        <pre><span class="cmd">## Count log lines after 60 seconds (should ≈ 6, not 24)</span>
+sleep 60
+grep "SSL certs monitor\|Cert hot-updated\|acme monitor" \
+  /opt/log/nginx/error.log | wc -l</pre>
+        <div class="expect">✓ ~6 monitor log entries in 60s (once per 10s), doesn't multiply with worker count</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <span class="section-title">Integration Testing — SSL Handshake & Certificate Hot-Reload</span>
+    <span class="badge badge-integ">Integration</span>
+  </div>
+  <div class="cases">
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-04</span>
+        <div>
+          <div class="case-name">SNI Handshake — Dynamic Certificate Validation</div>
+          <div class="case-desc">Lua dynamic certificate overrides static certificate during sre.example.com handshake</div>
+        </div>
+        <span class="case-status s-critical">Critical</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Verify ssl/ directory contains example_com/server.pem and server.key</li>
+          <li>Initiate SNI handshake with openssl s_client, check returned certificate</li>
+          <li>Compare returned certificate fingerprint with file fingerprint</li>
+        </ul>
+        <pre><span class="cmd">## Initiate SNI handshake and extract certificate info</span>
+echo | openssl s_client \
+  -connect sre.example.com:443 \
+  -servername sre.example.com \
+  -showcerts 2>/dev/null | \
+  openssl x509 -noout -subject -dates -fingerprint
+
+<span class="cmd">## Compare with local certificate fingerprint</span>
+openssl x509 -noout -fingerprint \
+  -in /opt/soft/nginx/ssl/example_com/server.pem</pre>
+        <div class="expect">✓ Server certificate fingerprint matches local server.pem exactly</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-05</span>
+        <div>
+          <div class="case-name">Certificate Hot-Reload (Core Feature)</div>
+          <div class="case-desc">After replacing cert files, new certificate takes effect within 10s without reload</div>
+        </div>
+        <span class="case-status s-critical">Critical</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Record current certificate fingerprint (T0)</li>
+          <li>Generate new self-signed certificate, replace server.pem and server.key</li>
+          <li>Wait 15s (longer than CHECK_INTERVAL), check handshake certificate again</li>
+          <li>Verify new fingerprint (T1) differs from old and matches new file</li>
+        </ul>
+        <pre><span class="cmd">## Step1: Record current certificate fingerprint</span>
+T0=$(echo | openssl s_client -connect sre.example.com:443 \
+  -servername sre.example.com 2>/dev/null | \
+  openssl x509 -noout -fingerprint 2>/dev/null)
+echo "T0: $T0"
+
+<span class="cmd">## Step2: Generate new certificate and replace</span>
+openssl req -x509 -newkey rsa:2048 -days 365 -nodes \
+  -keyout /opt/soft/nginx/ssl/example_com/server.key \
+  -out    /opt/soft/nginx/ssl/example_com/server.pem \
+  -subj "/CN=sre.example.com"
+
+<span class="cmd">## Step3: Wait for timer detection</span>
+sleep 15
+
+<span class="cmd">## Step4: Verify new certificate is active</span>
+T1=$(echo | openssl s_client -connect sre.example.com:443 \
+  -servername sre.example.com 2>/dev/null | \
+  openssl x509 -noout -fingerprint 2>/dev/null)
+echo "T1: $T1"
+[ "$T0" != "$T1" ] && echo "✓ PASS: Certificate hot-reloaded" || echo "✗ FAIL: Certificate not updated"
+
+<span class="cmd">## Check update logs</span>
+grep "Cert hot-updated\|Cert updated" /opt/log/nginx/error.log | tail -5</pre>
+        <div class="expect">✓ T0 ≠ T1; logs show "Cert hot-updated for example_com"; no reload required</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-06</span>
+        <div>
+          <div class="case-name">Static Certificate Domain</div>
+          <div class="case-desc">demo.org uses static certificate without reading shared_dict</div>
+        </div>
+        <span class="case-status s-high">High</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Initiate SNI handshake to demo.org</li>
+          <li>Verify returned certificate matches static cert in demo_org_ssl.conf</li>
+          <li>Verify no dynamic certificate logs for demo.org in error.log</li>
+        </ul>
+        <pre><span class="cmd">## Check demo.org handshake certificate</span>
+echo | openssl s_client \
+  -connect demo.org:443 \
+  -servername demo.org \
+  2>/dev/null | openssl x509 -noout -subject
+
+<span class="cmd">## Verify no dynamic certificate logs</span>
+grep "demo.org" /opt/log/nginx/error.log | \
+  grep -v "access\|error_log" | tail -10</pre>
+        <div class="expect">✓ Returns static certificate; no dynamic certificate operation logs for demo.org</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-07</span>
+        <div>
+          <div class="case-name">Cache Miss Fallback Behavior</div>
+          <div class="case-desc">After manually clearing shared_dict, handshake should fallback to static cert</div>
+        </div>
+        <span class="case-status s-high">High</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Add temporary flush endpoint to clear shared_dict</li>
+          <li>Immediately initiate handshake, observe successful fallback to static cert</li>
+          <li>Verify WARN level cache miss log (not ERR)</li>
+          <li>Wait 15s, verify timer repopulates cache and dynamic cert resumes</li>
+        </ul>
+        <pre><span class="cmd">## Add temporary flush endpoint (test env only)</span>
+<span class="c"># location /flush_cert_cache {
+#   allow 127.0.0.1; deny all;
+#   content_by_lua_block {
+#     ngx.shared.ssl_certs:flush_all()
+#     ngx.say("flushed")
+#   }
+# }</span>
+
+curl http://127.0.0.1:8081/flush_cert_cache
+
+<span class="cmd">## Immediately handshake, should return static cert (no 500/handshake failure)</span>
+echo | openssl s_client -connect sre.example.com:443 \
+  -servername sre.example.com 2>&1 | grep -E "Verify|subject|CONNECTED"
+
+<span class="cmd">## Check log level (should be WARN not ERR)</span>
+grep "cache miss" /opt/log/nginx/error.log | tail -3</pre>
+        <div class="expect">✓ Handshake successful (CONNECTED), log level is WARN; dynamic cert auto-restores after 15s</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-08</span>
+        <div>
+          <div class="case-name">No SNI Request Handling</div>
+          <div class="case-desc">When client doesn't send SNI, ssl.server_name() returns nil, should gracefully fallback</div>
+        </div>
+        <span class="case-status s-medium">Medium</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Initiate connection without servername parameter</li>
+          <li>Verify connection succeeds (Tengine uses default certificate)</li>
+          <li>Verify WARN log appears, not ERR or handshake failure</li>
+        </ul>
+        <pre><span class="cmd">## Connect without SNI</span>
+echo | openssl s_client -connect sre.example.com:443 \
+  2>&1 | grep -E "CONNECTED|subject|error"
+
+<span class="cmd">## Check for WARN logs</span>
+grep "server_name.*nil" /opt/log/nginx/error.log | tail -3</pre>
+        <div class="expect">✓ Connection succeeds, returns default certificate; log level is WARN, no ERR</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <span class="section-title">Performance Benchmark — Handshake Latency & Throughput</span>
+    <span class="badge badge-perf">Performance</span>
+  </div>
+  <div class="cases">
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-09</span>
+        <div>
+          <div class="case-name">TLS Handshake Latency Baseline</div>
+          <div class="case-desc">Compare handshake latency with/without dynamic certificates, evaluate Lua overhead</div>
+        </div>
+        <span class="case-status s-high">High</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Use wrk or hey to stress HTTPS endpoint, measure P50/P95/P99 latency</li>
+          <li>Test with acme_enabled=off (baseline), then acme_enabled=on (dynamic)</li>
+          <li>Calculate P99 latency difference, should be < 5ms</li>
+        </ul>
+        <pre><span class="cmd">## Baseline test (static certificate)</span>
+wrk -t4 -c100 -d30s --latency \
+  https://sre.example.com/ > baseline.txt
+
+<span class="cmd">## Test with dynamic certificate enabled</span>
+wrk -t4 -c100 -d30s --latency \
+  https://sre.example.com/ > dynamic.txt
+
+<span class="cmd">## Compare results</span>
+echo "=== Baseline ===" && grep "Latency\|Req/Sec" baseline.txt
+echo "=== Dynamic  ===" && grep "Latency\|Req/Sec" dynamic.txt
+
+<span class="cmd">## Also use hey for detailed percentiles</span>
+hey -n 10000 -c 100 -disable-keepalive \
+  https://sre.example.com/ 2>&1 | grep -A5 "Response time"</pre>
+        <div class="expect">✓ Dynamic certificate P99 latency increase < 5ms; throughput decrease < 3%</div>
+        <div class="tip"><strong>Note:</strong> Overhead is minimal when cache hits (<5μs). P99 increase mainly comes from shared_dict lock contention. Increase ssl_certs shared_dict size under high concurrency.</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-10</span>
+        <div>
+          <div class="case-name">Timer Scan Latency Jitter</div>
+          <div class="case-desc">Check if worker 0 experiences latency spikes during timer execution (every 10s)</div>
+        </div>
+        <span class="case-status s-medium">Medium</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Continuous benchmark for 60s, collect P99 latency per second</li>
+          <li>Observe for periodic latency spikes every 10s</li>
+          <li>Spikes > 50ms require investigation of lfs/io actual latency</li>
+        </ul>
+        <pre><span class="cmd">## Continuous benchmark with latency output (vegeta)</span>
+echo "GET https://sre.example.com/" | \
+  vegeta attack -rate=500 -duration=60s | \
+  vegeta report -type=hdrplot > latency_timeseries.txt
+
+<span class="cmd">## Quick validation with ab</span>
+ab -n 30000 -c 50 -s 30 \
+  https://sre.example.com/ 2>&1 | grep -E "Time per|Percentage"</pre>
+        <div class="expect">✓ No periodic latency spikes; if any, single spike < 20ms, doesn't affect SLA</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-11</span>
+        <div>
+          <div class="case-name">shared_dict Memory Pressure Test</div>
+          <div class="case-desc">Simulate large number of domain certificates, verify LRU eviction logs and fallback</div>
+        </div>
+        <span class="case-status s-medium">Medium</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Temporarily create many domain directories and certificates (100+ domains)</li>
+          <li>Reduce ssl_certs shared_dict to 1m, observe LRU behavior</li>
+          <li>Verify WARN logs on forcible=true, handshake not affected</li>
+        </ul>
+        <pre><span class="cmd">## Batch generate test domain certificates</span>
+for i in $(seq 1 50); do
+  mkdir -p /opt/soft/nginx/ssl/test_domain_${i}
+  openssl req -x509 -newkey rsa:2048 -days 1 -nodes \
+    -keyout /opt/soft/nginx/ssl/test_domain_${i}/server.key \
+    -out    /opt/soft/nginx/ssl/test_domain_${i}/server.pem \
+    -subj "/CN=test${i}.example.com" 2>/dev/null
+done
+
+<span class="cmd">## Check LRU eviction warnings</span>
+grep "LRU eviction\|shared_dict is full" \
+  /opt/log/nginx/error.log | tail -10</pre>
+        <div class="expect">✓ WARN level LRU eviction logs appear; handshakes still succeed (fallback works)</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-12</span>
+        <div>
+          <div class="case-name">High Concurrency TLS Handshake (Peak)</div>
+          <div class="case-desc">Simulate 1000 concurrent handshakes, verify stability under extreme load</div>
+        </div>
+        <span class="case-status s-high">High</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Disable keepalive (-disable-keepalive), force new handshake per request</li>
+          <li>1000 concurrent for 30s</li>
+          <li>Observe error rate, worker CPU, error.log</li>
+        </ul>
+        <pre><span class="cmd">## Force new handshake per request (tests ssl_certificate_by_lua concurrency)</span>
+hey -n 50000 -c 1000 \
+  -disable-keepalive \
+  -timeout 10 \
+  https://sre.example.com/ 2>&1 | tail -20
+
+<span class="cmd">## Monitor worker CPU concurrently</span>
+watch -n1 "ps aux | grep nginx | grep -v grep | \
+  awk '{print \$1,\$3,\$11}'"
+
+<span class="cmd">## Check handshake errors</span>
+grep "SSL_do_handshake\|ssl handshake failed" \
+  /opt/log/nginx/error.log | wc -l</pre>
+        <div class="expect">✓ Error rate < 0.1%; no SSL handshake failure logs; worker CPU not continuously 100%</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">04</span>
+    <span class="section-title">Reload Stability Verification</span>
+    <span class="badge badge-reload">Reload</span>
+  </div>
+  <div class="cases">
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-13</span>
+        <div>
+          <div class="case-name">Certificate Cache Integrity After Single Reload</div>
+          <div class="case-desc">shared_dict data not lost after reload, dynamic certificates immediately available</div>
+        </div>
+        <span class="case-status s-critical">Critical</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Record handshake certificate fingerprint before reload</li>
+          <li>Execute nginx -s reload</li>
+          <li>Immediately initiate handshake after reload, verify fingerprint unchanged</li>
+          <li>Verify no cache miss WARN logs</li>
+        </ul>
+        <pre><span class="cmd">## Record certificate before reload</span>
+PRE=$(echo | openssl s_client -connect sre.example.com:443 \
+  -servername sre.example.com 2>/dev/null | \
+  openssl x509 -noout -fingerprint 2>/dev/null)
+
+<span class="cmd">## Execute reload</span>
+/opt/soft/nginx/sbin/nginx -s reload
+sleep 3
+
+<span class="cmd">## Check certificate after reload</span>
+POST=$(echo | openssl s_client -connect sre.example.com:443 \
+  -servername sre.example.com 2>/dev/null | \
+  openssl x509 -noout -fingerprint 2>/dev/null)
+
+[ "$PRE" = "$POST" ] && echo "✓ PASS: Certificate unchanged" || echo "✗ FAIL: Certificate changed"
+
+<span class="cmd">## Verify no cache miss</span>
+grep "cache miss" /opt/log/nginx/error.log | \
+  awk -F'[' '{print $2}' | tail -5</pre>
+        <div class="expect">✓ Certificate fingerprint unchanged before/after reload; no cache miss WARN; shared_dict data intact</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-14</span>
+        <div>
+          <div class="case-name">Timer Doesn't Multiply After Frequent Reloads</div>
+          <div class="case-desc">After 10 consecutive reloads, timer frequency remains unchanged</div>
+        </div>
+        <span class="case-status s-critical">Critical</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Execute 10 consecutive reloads, 2s apart</li>
+          <li>Wait 60s, count monitor log entries</li>
+          <li>Should be ~6 entries (once per 10s), not increased by reload count</li>
+        </ul>
+        <pre><span class="cmd">## 10 consecutive reloads</span>
+for i in $(seq 1 10); do
+  /opt/soft/nginx/sbin/nginx -s reload
+  sleep 2
+done
+
+<span class="cmd">## Wait 60s then count timer executions</span>
+START=$(date +%s)
+sleep 60
+END=$(date +%s)
+
+<span class="cmd">## Count monitor executions in this period (should be ~6)</span>
+grep "SSL certs monitor\|acme monitor" \
+  /opt/log/nginx/error.log | \
+  awk -v s="$START" -v e="$END" '...' | wc -l</pre>
+        <div class="expect">✓ ~6 monitor log entries in 60s; timer doesn't multiply after 10 reloads (premature mechanism works)</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-15</span>
+        <div>
+          <div class="case-name">TLS Handshakes Not Interrupted During Reload</div>
+          <div class="case-desc">Continuous load during reload, verify smooth connection transition</div>
+        </div>
+        <span class="case-status s-high">High</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Background continuous HTTPS requests (200 concurrent)</li>
+          <li>Execute nginx -s reload during load</li>
+          <li>Calculate success rate before/after reload, should be ≥ 99.9%</li>
+        </ul>
+        <pre><span class="cmd">## Background continuous benchmark</span>
+hey -n 100000 -c 200 \
+  https://sre.example.com/ > hey_output.txt &
+HEY_PID=$!
+
+<span class="cmd">## Reload after 5s</span>
+sleep 5
+/opt/soft/nginx/sbin/nginx -s reload
+echo "Reload executed at $(date)"
+
+<span class="cmd">## Wait for benchmark completion</span>
+wait $HEY_PID
+
+<span class="cmd">## Check success rate</span>
+grep -E "Status code|Error" hey_output.txt</pre>
+        <div class="expect">✓ Success rate ≥ 99.9%; 200/206 responses dominate; no SSL handshake errors</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">05</span>
+    <span class="section-title">Chaos Engineering — Fault Tolerance</span>
+    <span class="badge badge-chaos">Chaos</span>
+  </div>
+  <div class="cases">
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-16</span>
+        <div>
+          <div class="case-name">Corrupted Certificate File Tolerance</div>
+          <div class="case-desc">Replace server.pem with corrupted content, verify no connection impact</div>
+        </div>
+        <span class="case-status s-high">High</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Backup current certificate</li>
+          <li>Write corrupted PEM content to server.pem</li>
+          <li>Wait 15s for timer to attempt loading</li>
+          <li>Verify handshake still uses cached certificate (no error, no interruption)</li>
+          <li>Restore certificate, verify automatic recovery</li>
+        </ul>
+        <pre><span class="cmd">## Backup certificate</span>
+cp /opt/soft/nginx/ssl/example_com/server.pem /tmp/server.pem.bak
+
+<span class="cmd">## Write corrupted content</span>
+echo "INVALID CERT CONTENT" > \
+  /opt/soft/nginx/ssl/example_com/server.pem
+
+<span class="cmd">## Wait for timer trigger (should log ERR but not crash)</span>
+sleep 15
+grep "failed to parse cert\|Error loading cert\|Error reloading" \
+  /opt/log/nginx/error.log | tail -5
+
+<span class="cmd">## Handshake should still succeed (using cached cert)</span>
+echo | openssl s_client -connect sre.example.com:443 \
+  -servername sre.example.com 2>&1 | grep CONNECTED
+
+<span class="cmd">## Restore certificate</span>
+cp /tmp/server.pem.bak /opt/soft/nginx/ssl/example_com/server.pem
+sleep 15  # Wait for automatic recovery</pre>
+        <div class="expect">✓ ERR logs appear but Tengine doesn't crash; handshakes continue with cached cert; auto-recovery after restore</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-17</span>
+        <div>
+          <div class="case-name">Startup When Certificate Directory Missing</div>
+          <div class="case-desc">When CERT_DIR doesn't exist, Tengine should start normally without panic</div>
+        </div>
+        <span class="case-status s-medium">Medium</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Steps</div>
+        <ul class="steps">
+          <li>Temporarily rename CERT_DIR</li>
+          <li>Restart Tengine, observe successful startup</li>
+          <li>Verify ERR logs in error.log but process running</li>
+        </ul>
+        <pre><span class="cmd">## Temporarily move certificate directory</span>
+mv /opt/soft/nginx/ssl /opt/soft/nginx/ssl.bak
+
+<span class="cmd">## Restart Tengine</span>
+/opt/soft/nginx/sbin/nginx -s stop
+sleep 2
+/opt/soft/nginx/sbin/nginx
+
+<span class="cmd">## Check process exists (shouldn't crash)</span>
+ps aux | grep nginx | grep -v grep
+
+<span class="cmd">## Check error logs</span>
+grep "failed to list cert dir\|Error initializing" \
+  /opt/log/nginx/error.log | tail -5
+
+<span class="cmd">## Restore directory</span>
+mv /opt/soft/nginx/ssl.bak /opt/soft/nginx/ssl</pre>
+        <div class="expect">✓ Tengine starts normally (no crash); error.log has clear error messages; HTTP requests still handled</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">06</span>
+    <span class="section-title">Gray Release Verification</span>
+    <span class="badge badge-gray">Gray</span>
+  </div>
+  <div class="cases">
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-18</span>
+        <div>
+          <div class="case-name">Production Gray Release Checklist</div>
+          <div class="case-desc">Comprehensive pre-release check, verify on single node before full rollout</div>
+        </div>
+        <span class="case-status s-critical">Critical</span>
+      </div>
+      <div class="case-body">
+        <div class="label">Pre-release Checks</div>
+        <table>
+          <tr><th>Check</th><th>Command / Method</th><th>Expected Result</th></tr>
+          <tr>
+            <td>Config Syntax</td>
+            <td><code>nginx -t</code></td>
+            <td>syntax is ok</td>
+          </tr>
+          <tr>
+            <td>Certificate Directory Permissions</td>
+            <td><code>ls -la /opt/soft/nginx/ssl/*/</code></td>
+            <td>work user readable</td>
+          </tr>
+          <tr>
+            <td>lfs Module Available</td>
+            <td><code>luajit -e 'require "lfs"; print "ok"'</code></td>
+            <td>output ok</td>
+          </tr>
+          <tr>
+            <td>shared_dict Size</td>
+            <td>ssl_certs size in nginx.conf</td>
+            <td>≥ domain_count × 10KB × 3</td>
+          </tr>
+          <tr>
+            <td>error.log Level</td>
+            <td>error_log config in nginx.conf</td>
+            <td>warn or info for observability</td>
+          </tr>
+          <tr>
+            <td>Rollback Plan</td>
+            <td>set $acme_enabled off</td>
+            <td>single-line toggle, takes effect after reload</td>
+          </tr>
+        </table>
+
+        <div class="label" style="margin-top:20px">Post-release Observation (first 30 minutes)</div>
+        <pre><span class="cmd">## Monitor key logs in real-time</span>
+tail -f /opt/log/nginx/error.log | \
+  grep --line-buffered -E \
+  "acme|SSL cert|ssl_cert|Cert|ERR|WARN|timer"
+
+<span class="cmd">## Check certificate fingerprint stability every minute</span>
+watch -n60 "echo | openssl s_client \
+  -connect sre.example.com:443 \
+  -servername sre.example.com 2>/dev/null | \
+  openssl x509 -noout -dates -fingerprint"
+
+<span class="cmd">## Monitor Tengine process memory (shared_dict shouldn't grow continuously)</span>
+watch -n10 "ps aux | grep nginx | grep worker | \
+  awk '{sum+=\$6} END{print \"RSS total:\",sum,\"KB\"}'"</pre>
+        <div class="tip">
+          <strong>Rollback Plan:</strong> If issues detected, set <code>set $acme_enabled off;</code> in the corresponding server block and execute <code>nginx -s reload</code>. Immediately reverts to static certificate with zero business impact.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">A</span>
+    <span class="section-title">Appendix — Test Case Priority & Execution Order</span>
+    <span class="badge badge-unit">Appendix</span>
+  </div>
+  <table>
+    <tr>
+      <th>Case</th><th>Name</th><th>Priority</th><th>Recommended Phase</th>
+    </tr>
+    <tr><td>TC-01</td><td>Module Path Verification</td><td style="color:var(--red)">Critical</td><td>Pre-deployment</td></tr>
+    <tr><td>TC-02</td><td>shared_dict Initialization</td><td style="color:var(--red)">Critical</td><td>Pre-deployment</td></tr>
+    <tr><td>TC-04</td><td>SNI Handshake Verification</td><td style="color:var(--red)">Critical</td><td>Smoke Test</td></tr>
+    <tr><td>TC-05</td><td>Certificate Hot-Reload (Core)</td><td style="color:var(--red)">Critical</td><td>Smoke Test</td></tr>
+    <tr><td>TC-13</td><td>Cache Integrity After Reload</td><td style="color:var(--red)">Critical</td><td>Smoke Test</td></tr>
+    <tr><td>TC-14</td><td>Frequent Reload Timer</td><td style="color:var(--red)">Critical</td><td>Integration</td></tr>
+    <tr><td>TC-03</td><td>Timer Single Worker</td><td style="color:var(--orange)">High</td><td>Integration</td></tr>
+    <tr><td>TC-06</td><td>Static Domain Behavior</td><td style="color:var(--orange)">High</td><td>Integration</td></tr>
+    <tr><td>TC-07</td><td>Cache Miss Fallback</td><td style="color:var(--orange)">High</td><td>Integration</td></tr>
+    <tr><td>TC-09</td><td>Handshake Latency Baseline</td><td style="color:var(--orange)">High</td><td>Performance</td></tr>
+    <tr><td>TC-12</td><td>High Concurrency Peak</td><td style="color:var(--orange)">High</td><td>Performance</td></tr>
+    <tr><td>TC-15</td><td>Non-interruptible Reload</td><td style="color:var(--orange)">High</td><td>Integration</td></tr>
+    <tr><td>TC-16</td><td>Corrupted Certificate Tolerance</td><td style="color:var(--orange)">High</td><td>Chaos</td></tr>
+    <tr><td>TC-08</td><td>No SNI Request</td><td style="color:var(--yellow)">Medium</td><td>Integration</td></tr>
+    <tr><td>TC-10</td><td>Timer Jitter</td><td style="color:var(--yellow)">Medium</td><td>Performance</td></tr>
+    <tr><td>TC-11</td><td>shared_dict Memory Pressure</td><td style="color:var(--yellow)">Medium</td><td>Performance</td></tr>
+    <tr><td>TC-17</td><td>Missing Directory Startup</td><td style="color:var(--yellow)">Medium</td><td>Chaos</td></tr>
+    <tr><td>TC-18</td><td>Gray Release Checklist</td><td style="color:var(--red)">Critical</td><td>Pre-release</td></tr>
+  </table>
+</div>
+
+</body>
+</html>
