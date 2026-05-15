@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>动态 SSL 证书 · 测试计划</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
+
+  :root {
+    --bg:       #f8f9fc;
+    --surface:  #ffffff;
+    --border:   #e2e8f0;
+    --accent:   #0066cc;
+    --green:    #059669;
+    --yellow:   #d97706;
+    --red:      #dc2626;
+    --orange:   #ea580c;
+    --text:     #1e293b;
+    --muted:    #64748b;
+    --mono:     'JetBrains Mono', monospace;
+    --sans:     'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+    padding: 48px 24px 80px;
+  }
+
+  header {
+    max-width: 900px;
+    margin: 0 auto 56px;
+    border-left: 3px solid var(--accent);
+    padding-left: 24px;
+  }
+  header .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  header h1 {
+    font-size: clamp(26px, 4vw, 40px);
+    font-weight: 800;
+    color: #1e293b;
+    line-height: 1.15;
+  }
+  header p {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 600px;
+  }
+
+  .section {
+    max-width: 900px;
+    margin: 0 auto 48px;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 32px;
+  }
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1e293b;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin-left: auto;
+  }
+  .badge-unit    { background: #e0f2fe; color: var(--accent); border: 1px solid var(--accent); }
+  .badge-integ   { background: #d1fae5; color: var(--green);  border: 1px solid var(--green); }
+  .badge-perf    { background: #fef3c7; color: var(--yellow);  border: 1px solid var(--yellow); }
+  .badge-reload  { background: #ffedd5; color: var(--orange);  border: 1px solid var(--orange); }
+  .badge-chaos   { background: #fee2e2; color: var(--red);     border: 1px solid var(--red); }
+  .badge-gray    { background: #ede9fe; color: #7c3aed;        border: 1px solid #7c3aed; }
+
+  .cases { display: flex; flex-direction: column; gap: 12px; }
+
+  .case {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .case-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 18px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .case-head:hover { background: #f1f5f9; }
+  .case-id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 60px;
+    padding-top: 2px;
+  }
+  .case-name { font-weight: 600; color: #334155; font-size: 14px; }
+  .case-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .case-status {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+    align-self: flex-start;
+  }
+  .s-critical { background: #fee2e2; color: var(--red);    border: 1px solid var(--red); }
+  .s-high     { background: #ffedd5; color: var(--orange); border: 1px solid var(--orange); }
+  .s-medium   { background: #fef3c7; color: var(--yellow); border: 1px solid var(--yellow); }
+  .s-low      { background: #d1fae5; color: var(--green);  border: 1px solid var(--green); }
+
+  .case-body {
+    border-top: 1px solid var(--border);
+    padding: 18px 18px 18px 92px;
+  }
+
+  .steps { list-style: none; counter-reset: step; }
+  .steps li {
+    counter-increment: step;
+    display: flex;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .steps li::before {
+    content: counter(step);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 20px;
+    padding-top: 2px;
+  }
+
+  pre {
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-x: auto;
+    margin: 10px 0;
+    color: #334155;
+  }
+  pre .c  { color: var(--muted); }
+  pre .k  { color: #7c3aed; }
+  pre .s  { color: var(--green); }
+  pre .n  { color: var(--accent); }
+  pre .cmd { color: var(--yellow); }
+
+  .expect {
+    background: #d1fae5;
+    border-left: 3px solid var(--green);
+    border-radius: 0 4px 4px 0;
+    padding: 10px 14px;
+    margin-top: 10px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--green);
+  }
+  .expect-fail {
+    background: #fee2e2;
+    border-left: 3px solid var(--red);
+    color: var(--red);
+  }
+  .expect-warn {
+    background: #fef3c7;
+    border-left: 3px solid var(--yellow);
+    color: var(--yellow);
+  }
+
+  .label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    margin-top: 14px;
+    margin-bottom: 6px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+
+  .summary {
+    max-width: 900px;
+    margin: 0 auto 48px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    text-align: center;
+  }
+  .summary-card .num {
+    font-family: var(--mono);
+    font-size: 28px;
+    font-weight: 700;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .summary-card .lbl {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .num-total  { color: #1e293b; }
+  .num-crit   { color: var(--red); }
+  .num-high   { color: var(--orange); }
+  .num-perf   { color: var(--yellow); }
+  .num-reload { color: #a78bfa; }
+
+  hr.divider {
+    max-width: 900px;
+    margin: 0 auto 48px;
+    border: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .tip {
+    background: #e0f2fe;
+    border: 1px solid #bae6fd;
+    border-radius: 4px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #0369a1;
+    margin-top: 12px;
+  }
+  .tip strong { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tag">Tengine + Lua · 动态 SSL 证书</div>
+  <h1>完整测试计划</h1>
+  <p>覆盖单元验证 · 集成测试 · 性能基准 · Reload 稳定性 · 混沌工程 · 灰度发布</p>
+</header>
+
+<div class="summary">
+  <div class="summary-card"><span class="num num-total">18</span><span class="lbl">测试用例总数</span></div>
+  <div class="summary-card"><span class="num num-crit">5</span><span class="lbl">关键路径</span></div>
+  <div class="summary-card"><span class="num num-high">4</span><span class="lbl">稳定性</span></div>
+  <div class="summary-card"><span class="num num-perf">4</span><span class="lbl">性能</span></div>
+  <div class="summary-card"><span class="num num-reload">3</span><span class="lbl">Reload 场景</span></div>
+  <div class="summary-card"><span class="num" style="color:#a78bfa">2</span><span class="lbl">灰度发布</span></div>
+</div>
+
+<hr class="divider">
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">01</span>
+    <span class="section-title">单元验证 — 环境与模块加载</span>
+    <span class="badge badge-unit">单元</span>
+  </div>
+  <div class="cases">
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-01</span>
+        <div>
+          <div class="case-name">Lua 模块路径与加载可用性</div>
+          <div class="case-desc">验证 acme_ssl_certs 模块可通过正确的 lua_package_path 正常加载</div>
+        </div>
+        <span class="case-status s-critical">关键</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>检查 lua_package_path 是否包含 <code>/opt/soft/nginx/LuaJIT/?.lua</code></li>
+          <li>在 Tengine 启动前直接用 LuaJIT 测试模块加载</li>
+          <li>检查启动时 error.log 中是否有模块找不到的错误</li>
+        </ul>
+        <pre><span class="cmd">## 使用 LuaJIT 测试模块可加载性</span>
+LUA_PATH="/opt/soft/nginx/LuaJIT/?.lua;;" \
+  luajit -e 'local m = require "acme.acme_ssl_certs"; print("OK", m)'
+
+<span class="cmd">## 启动 Tengine 并检查日志</span>
+/opt/soft/nginx/sbin/nginx -t
+grep -E "module|require|loadfile" /opt/log/nginx/error.log | head -20</pre>
+        <div class="expect">✓ LuaJIT 输出 OK + table 地址; error.log 中无模块相关错误</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-02</span>
+        <div>
+          <div class="case-name">shared_dict 初始化</div>
+          <div class="case-desc">验证 ssl_certs / ssl_certs_monitor shared_dict 内存分配</div>
+        </div>
+        <span class="case-status s-critical">关键</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>启动 Tengine，通过 stub_status 验证进程运行</li>
+          <li>通过 Lua API 检查 shared_dict 状态</li>
+          <li>通过 init_worker 日志验证证书预加载</li>
+        </ul>
+        <pre><span class="cmd">## 检查进程状态</span>
+curl -s http://127.0.0.1/stub_status
+
+<span class="cmd">## 验证 init_certs 执行日志</span>
+grep "Cert initialized for" /opt/log/nginx/error.log
+
+<span class="cmd">## 添加临时 location 检查 shared_dict 状态（仅测试环境）</span>
+<span class="c"># location /dict_status {
+#   content_by_lua_block {
+#     local d = ngx.shared.ssl_certs
+#     ngx.say("capacity:", d:capacity(), " free:", d:free_space())
+#   }
+# }</span></pre>
+        <div class="expect">✓ 日志显示 "Cert initialized for example_com" 条目，无 ERR 级别错误</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-03</span>
+        <div>
+          <div class="case-name">定时器仅在 Worker 0 运行</div>
+          <div class="case-desc">验证多个 worker 中只有一个定时器运行，不会线性增长</div>
+        </div>
+        <span class="case-status s-high">高</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>配置 worker_processes 4，启动 Tengine</li>
+          <li>等待 30s，统计 "Cert hot-updated" 或 monitor 日志频率</li>
+          <li>验证 monitor 每 10s 运行一次（不是 4 次）</li>
+        </ul>
+        <pre><span class="cmd">## 60秒后统计日志行数（应≈6行，不是24行）</span>
+sleep 60
+grep "SSL certs monitor\|Cert hot-updated\|acme monitor" \
+  /opt/log/nginx/error.log | wc -l</pre>
+        <div class="expect">✓ 60秒内约6条 monitor 日志（每10秒一次），不随 worker 数量倍增</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">02</span>
+    <span class="section-title">集成测试 — SSL 握手与证书热重载</span>
+    <span class="badge badge-integ">集成</span>
+  </div>
+  <div class="cases">
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-04</span>
+        <div>
+          <div class="case-name">SNI 握手 — 动态证书验证</div>
+          <div class="case-desc">sre.example.com 握手时 Lua 动态证书覆盖静态证书</div>
+        </div>
+        <span class="case-status s-critical">关键</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>验证 ssl/ 目录包含 example_com/server.pem 和 server.key</li>
+          <li>使用 openssl s_client 发起 SNI 握手，检查返回的证书</li>
+          <li>比较返回证书指纹与文件指纹</li>
+        </ul>
+        <pre><span class="cmd">## 发起 SNI 握手并提取证书信息</span>
+echo | openssl s_client \
+  -connect sre.example.com:443 \
+  -servername sre.example.com \
+  -showcerts 2>/dev/null | \
+  openssl x509 -noout -subject -dates -fingerprint
+
+<span class="cmd">## 与本地证书指纹比较</span>
+openssl x509 -noout -fingerprint \
+  -in /opt/soft/nginx/ssl/example_com/server.pem</pre>
+        <div class="expect">✓ 服务器证书指纹与本地 server.pem 完全匹配</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-05</span>
+        <div>
+          <div class="case-name">证书热重载（核心功能）</div>
+          <div class="case-desc">替换证书文件后，新证书在 10s 内生效，无需 reload</div>
+        </div>
+        <span class="case-status s-critical">关键</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>记录当前证书指纹（T0）</li>
+          <li>生成新的自签名证书，替换 server.pem 和 server.key</li>
+          <li>等待 15s（长于 CHECK_INTERVAL），再次检查握手证书</li>
+          <li>验证新指纹（T1）与旧指纹不同且匹配新文件</li>
+        </ul>
+        <pre><span class="cmd">## 步骤1: 记录当前证书指纹</span>
+T0=$(echo | openssl s_client -connect sre.example.com:443 \
+  -servername sre.example.com 2>/dev/null | \
+  openssl x509 -noout -fingerprint 2>/dev/null)
+echo "T0: $T0"
+
+<span class="cmd">## 步骤2: 生成新证书并替换</span>
+openssl req -x509 -newkey rsa:2048 -days 365 -nodes \
+  -keyout /opt/soft/nginx/ssl/example_com/server.key \
+  -out    /opt/soft/nginx/ssl/example_com/server.pem \
+  -subj "/CN=sre.example.com"
+
+<span class="cmd">## 步骤3: 等待定时器检测</span>
+sleep 15
+
+<span class="cmd">## 步骤4: 验证新证书已生效</span>
+T1=$(echo | openssl s_client -connect sre.example.com:443 \
+  -servername sre.example.com 2>/dev/null | \
+  openssl x509 -noout -fingerprint 2>/dev/null)
+echo "T1: $T1"
+[ "$T0" != "$T1" ] && echo "✓ PASS: 证书热重载成功" || echo "✗ FAIL: 证书未更新"
+
+<span class="cmd">## 检查更新日志</span>
+grep "Cert hot-updated\|Cert updated" /opt/log/nginx/error.log | tail -5</pre>
+        <div class="expect">✓ T0 ≠ T1; 日志显示 "Cert hot-updated for example_com"; 无需 reload</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-06</span>
+        <div>
+          <div class="case-name">静态证书域名</div>
+          <div class="case-desc">demo.org 使用静态证书，不读取 shared_dict</div>
+        </div>
+        <span class="case-status s-high">高</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>向 demo.org 发起 SNI 握手</li>
+          <li>验证返回证书与 demo_org_ssl.conf 中的静态证书匹配</li>
+          <li>验证 error.log 中无 demo.org 的动态证书日志</li>
+        </ul>
+        <pre><span class="cmd">## 检查 demo.org 握手证书</span>
+echo | openssl s_client \
+  -connect demo.org:443 \
+  -servername demo.org \
+  2>/dev/null | openssl x509 -noout -subject
+
+<span class="cmd">## 验证无动态证书日志</span>
+grep "demo.org" /opt/log/nginx/error.log | \
+  grep -v "access\|error_log" | tail -10</pre>
+        <div class="expect">✓ 返回静态证书; 无 demo.org 的动态证书操作日志</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-07</span>
+        <div>
+          <div class="case-name">缓存失效降级行为</div>
+          <div class="case-desc">手动清除 shared_dict 后，握手应降级到静态证书</div>
+        </div>
+        <span class="case-status s-high">高</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>添加临时刷新端点清除 shared_dict</li>
+          <li>立即发起握手，观察成功降级到静态证书</li>
+          <li>验证 WARN 级别的缓存失效日志（不是 ERR）</li>
+          <li>等待 15s，验证定时器重新填充缓存，动态证书恢复</li>
+        </ul>
+        <pre><span class="cmd">## 添加临时刷新端点（仅测试环境）</span>
+<span class="c"># location /flush_cert_cache {
+#   allow 127.0.0.1; deny all;
+#   content_by_lua_block {
+#     ngx.shared.ssl_certs:flush_all()
+#     ngx.say("flushed")
+#   }
+# }</span>
+
+curl http://127.0.0.1:8081/flush_cert_cache
+
+<span class="cmd">## 立即握手，应返回静态证书（无 500/握手失败）</span>
+echo | openssl s_client -connect sre.example.com:443 \
+  -servername sre.example.com 2>&1 | grep -E "Verify|subject|CONNECTED"
+
+<span class="cmd">## 检查日志级别（应为 WARN 不是 ERR）</span>
+grep "cache miss" /opt/log/nginx/error.log | tail -3</pre>
+        <div class="expect">✓ 握手成功（CONNECTED），日志级别为 WARN; 15s 后动态证书自动恢复</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-08</span>
+        <div>
+          <div class="case-name">无 SNI 请求处理</div>
+          <div class="case-desc">当客户端不发送 SNI 时，ssl.server_name() 返回 nil，应优雅降级</div>
+        </div>
+        <span class="case-status s-medium">中</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>不使用 servername 参数发起连接</li>
+          <li>验证连接成功（Tengine 使用默认证书）</li>
+          <li>验证出现 WARN 日志，不是 ERR 或握手失败</li>
+        </ul>
+        <pre><span class="cmd">## 不使用 SNI 连接</span>
+echo | openssl s_client -connect sre.example.com:443 \
+  2>&1 | grep -E "CONNECTED|subject|error"
+
+<span class="cmd">## 检查 WARN 日志</span>
+grep "server_name.*nil" /opt/log/nginx/error.log | tail -3</pre>
+        <div class="expect">✓ 连接成功，返回默认证书; 日志级别为 WARN，无 ERR</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">03</span>
+    <span class="section-title">性能基准 — 握手延迟与吞吐量</span>
+    <span class="badge badge-perf">性能</span>
+  </div>
+  <div class="cases">
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-09</span>
+        <div>
+          <div class="case-name">TLS 握手延迟基准</div>
+          <div class="case-desc">比较启用/禁用动态证书的握手延迟，评估 Lua 开销</div>
+        </div>
+        <span class="case-status s-high">高</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>使用 wrk 或 hey 压测 HTTPS 端点，测量 P50/P95/P99 延迟</li>
+          <li>测试 acme_enabled=off（基准），然后 acme_enabled=on（动态）</li>
+          <li>计算 P99 延迟差异，应 < 5ms</li>
+        </ul>
+        <pre><span class="cmd">## 基准测试（静态证书）</span>
+wrk -t4 -c100 -d30s --latency \
+  https://sre.example.com/ > baseline.txt
+
+<span class="cmd">## 启用动态证书测试</span>
+wrk -t4 -c100 -d30s --latency \
+  https://sre.example.com/ > dynamic.txt
+
+<span class="cmd">## 比较结果</span>
+echo "=== 基准 ===" && grep "Latency\|Req/Sec" baseline.txt
+echo "=== 动态  ===" && grep "Latency\|Req/Sec" dynamic.txt
+
+<span class="cmd">## 也可用 hey 查看详细百分位数</span>
+hey -n 10000 -c 100 -disable-keepalive \
+  https://sre.example.com/ 2>&1 | grep -A5 "Response time"</pre>
+        <div class="expect">✓ 动态证书 P99 延迟增加 < 5ms; 吞吐量下降 < 3%</div>
+        <div class="tip"><strong>注意:</strong> 缓存命中时开销极小(<5μs)。P99 增加主要来自 shared_dict 锁竞争。高并发下需增大 ssl_certs shared_dict 大小。</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-10</span>
+        <div>
+          <div class="case-name">定时器扫描延迟抖动</div>
+          <div class="case-desc">检查 worker 0 在定时器执行期间（每 10s）是否出现延迟尖峰</div>
+        </div>
+        <span class="case-status s-medium">中</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>连续基准测试 60s，每秒收集 P99 延迟</li>
+          <li>观察每 10s 是否有周期性延迟尖峰</li>
+          <li>尖峰 > 50ms 需要调查 lfs/io 实际延迟</li>
+        </ul>
+        <pre><span class="cmd">## 连续基准测试，输出延迟（vegeta）</span>
+echo "GET https://sre.example.com/" | \
+  vegeta attack -rate=500 -duration=60s | \
+  vegeta report -type=hdrplot > latency_timeseries.txt
+
+<span class="cmd">## 使用 ab 快速验证</span>
+ab -n 30000 -c 50 -s 30 \
+  https://sre.example.com/ 2>&1 | grep -E "Time per|Percentage"</pre>
+        <div class="expect">✓ 无周期性延迟尖峰; 如有，单个尖峰 < 20ms，不影响 SLA</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-11</span>
+        <div>
+          <div class="case-name">shared_dict 内存压力测试</div>
+          <div class="case-desc">模拟大量域名证书，验证 LRU 淘汰日志和降级行为</div>
+        </div>
+        <span class="case-status s-medium">中</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>临时创建大量域名目录和证书（100+ 域名）</li>
+          <li>将 ssl_certs shared_dict 减小到 1m，观察 LRU 行为</li>
+          <li>验证 forcible=true 的 WARN 日志，握手不受影响</li>
+        </ul>
+        <pre><span class="cmd">## 批量生成测试域名证书</span>
+for i in $(seq 1 50); do
+  mkdir -p /opt/soft/nginx/ssl/test_domain_${i}
+  openssl req -x509 -newkey rsa:2048 -days 1 -nodes \
+    -keyout /opt/soft/nginx/ssl/test_domain_${i}/server.key \
+    -out    /opt/soft/nginx/ssl/test_domain_${i}/server.pem \
+    -subj "/CN=test${i}.example.com" 2>/dev/null
+done
+
+<span class="cmd">## 检查 LRU 淘汰警告</span>
+grep "LRU eviction\|shared_dict is full" \
+  /opt/log/nginx/error.log | tail -10</pre>
+        <div class="expect">✓ 出现 WARN 级别的 LRU 淘汰日志; 握手仍成功（降级生效）</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-12</span>
+        <div>
+          <div class="case-name">高并发 TLS 握手（峰值）</div>
+          <div class="case-desc">模拟 1000 并发握手，验证极端负载下的稳定性</div>
+        </div>
+        <span class="case-status s-high">高</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>禁用 keepalive (-disable-keepalive)，强制每个请求新握手</li>
+          <li>1000 并发持续 30s</li>
+          <li>观察错误率、worker CPU、error.log</li>
+        </ul>
+        <pre><span class="cmd">## 强制每个请求新握手（测试 ssl_certificate_by_lua 并发）</span>
+hey -n 50000 -c 1000 \
+  -disable-keepalive \
+  -timeout 10 \
+  https://sre.example.com/ 2>&1 | tail -20
+
+<span class="cmd">## 同时监控 worker CPU</span>
+watch -n1 "ps aux | grep nginx | grep -v grep | \
+  awk '{print \$1,\$3,\$11}'"
+
+<span class="cmd">## 检查握手错误</span>
+grep "SSL_do_handshake\|ssl handshake failed" \
+  /opt/log/nginx/error.log | wc -l</pre>
+        <div class="expect">✓ 错误率 < 0.1%; 无 SSL 握手失败日志; worker CPU 不持续 100%</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">04</span>
+    <span class="section-title">Reload 稳定性验证</span>
+    <span class="badge badge-reload">Reload</span>
+  </div>
+  <div class="cases">
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-13</span>
+        <div>
+          <div class="case-name">单次 Reload 后证书缓存完整性</div>
+          <div class="case-desc">reload 后 shared_dict 数据不丢失，动态证书立即可用</div>
+        </div>
+        <span class="case-status s-critical">关键</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>reload 前记录握手证书指纹</li>
+          <li>执行 nginx -s reload</li>
+          <li>reload 后立即发起握手，验证指纹不变</li>
+          <li>验证无缓存失效 WARN 日志</li>
+        </ul>
+        <pre><span class="cmd">## reload 前记录证书</span>
+PRE=$(echo | openssl s_client -connect sre.example.com:443 \
+  -servername sre.example.com 2>/dev/null | \
+  openssl x509 -noout -fingerprint 2>/dev/null)
+
+<span class="cmd">## 执行 reload</span>
+/opt/soft/nginx/sbin/nginx -s reload
+sleep 3
+
+<span class="cmd">## reload 后检查证书</span>
+POST=$(echo | openssl s_client -connect sre.example.com:443 \
+  -servername sre.example.com 2>/dev/null | \
+  openssl x509 -noout -fingerprint 2>/dev/null)
+
+[ "$PRE" = "$POST" ] && echo "✓ PASS: 证书不变" || echo "✗ FAIL: 证书改变"
+
+<span class="cmd">## 验证无缓存失效</span>
+grep "cache miss" /opt/log/nginx/error.log | \
+  awk -F'[' '{print $2}' | tail -5</pre>
+        <div class="expect">✓ reload 前后证书指纹不变; 无缓存失效 WARN; shared_dict 数据完整</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-14</span>
+        <div>
+          <div class="case-name">频繁 Reload 后定时器不倍增</div>
+          <div class="case-desc">连续 10 次 reload 后，定时器频率保持不变</div>
+        </div>
+        <span class="case-status s-critical">关键</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>连续执行 10 次 reload，间隔 2s</li>
+          <li>等待 60s，统计 monitor 日志条目</li>
+          <li>应约为 6 条（每 10s 一次），不随 reload 次数增加</li>
+        </ul>
+        <pre><span class="cmd">## 连续 10 次 reload</span>
+for i in $(seq 1 10); do
+  /opt/soft/nginx/sbin/nginx -s reload
+  sleep 2
+done
+
+<span class="cmd">## 等待 60s 后统计定时器执行次数</span>
+START=$(date +%s)
+sleep 60
+END=$(date +%s)
+
+<span class="cmd">## 统计此时间段内的 monitor 执行次数（应约6次）</span>
+grep "SSL certs monitor\|acme monitor" \
+  /opt/log/nginx/error.log | \
+  awk -v s="$START" -v e="$END" '...' | wc -l</pre>
+        <div class="expect">✓ 60秒内约6条 monitor 日志; 10次 reload 后定时器不倍增（去重机制生效）</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-15</span>
+        <div>
+          <div class="case-name">Reload 期间 TLS 握手不中断</div>
+          <div class="case-desc">重载期间持续负载，验证连接平滑过渡</div>
+        </div>
+        <span class="case-status s-high">高</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>后台持续发起 HTTPS 请求（200 并发）</li>
+          <li>负载期间执行 nginx -s reload</li>
+          <li>计算 reload 前后成功率，应 ≥ 99.9%</li>
+        </ul>
+        <pre><span class="cmd">## 后台持续基准测试</span>
+hey -n 100000 -c 200 \
+  https://sre.example.com/ > hey_output.txt &
+HEY_PID=$!
+
+<span class="cmd">## 5秒后执行 reload</span>
+sleep 5
+/opt/soft/nginx/sbin/nginx -s reload
+echo "Reload executed at $(date)"
+
+<span class="cmd">## 等待基准测试完成</span>
+wait $HEY_PID
+
+<span class="cmd">## 检查成功率</span>
+grep -E "Status code|Error" hey_output.txt</pre>
+        <div class="expect">✓ 成功率 ≥ 99.9%; 200/206 响应占主导; 无 SSL 握手错误</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">05</span>
+    <span class="section-title">混沌工程 — 容错能力</span>
+    <span class="badge badge-chaos">混沌</span>
+  </div>
+  <div class="cases">
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-16</span>
+        <div>
+          <div class="case-name">损坏证书文件容错</div>
+          <div class="case-desc">将 server.pem 替换为损坏内容，验证无连接影响</div>
+        </div>
+        <span class="case-status s-high">高</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>备份当前证书</li>
+          <li>向 server.pem 写入损坏的 PEM 内容</li>
+          <li>等待 15s 让定时器尝试加载</li>
+          <li>验证握手仍使用缓存证书（无错误，无中断）</li>
+          <li>恢复证书，验证自动恢复</li>
+        </ul>
+        <pre><span class="cmd">## 备份证书</span>
+cp /opt/soft/nginx/ssl/example_com/server.pem /tmp/server.pem.bak
+
+<span class="cmd">## 写入损坏内容</span>
+echo "INVALID CERT CONTENT" > \
+  /opt/soft/nginx/ssl/example_com/server.pem
+
+<span class="cmd">## 等待定时器触发（应记录 ERR 但不崩溃）</span>
+sleep 15
+grep "failed to parse cert\|Error loading cert\|Error reloading" \
+  /opt/log/nginx/error.log | tail -5
+
+<span class="cmd">## 握手应仍成功（使用缓存证书）</span>
+echo | openssl s_client -connect sre.example.com:443 \
+  -servername sre.example.com 2>&1 | grep CONNECTED
+
+<span class="cmd">## 恢复证书</span>
+cp /tmp/server.pem.bak /opt/soft/nginx/ssl/example_com/server.pem
+sleep 15  # 等待自动恢复</pre>
+        <div class="expect">✓ 出现 ERR 日志但 Tengine 不崩溃; 握手继续使用缓存证书; 恢复后自动修复</div>
+      </div>
+    </div>
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-17</span>
+        <div>
+          <div class="case-name">证书目录缺失时启动</div>
+          <div class="case-desc">当 CERT_DIR 不存在时，Tengine 应正常启动不 panic</div>
+        </div>
+        <span class="case-status s-medium">中</span>
+      </div>
+      <div class="case-body">
+        <div class="label">步骤</div>
+        <ul class="steps">
+          <li>临时重命名 CERT_DIR</li>
+          <li>重启 Tengine，观察启动成功</li>
+          <li>验证 error.log 中有 ERR 日志但进程运行正常</li>
+        </ul>
+        <pre><span class="cmd">## 临时移动证书目录</span>
+mv /opt/soft/nginx/ssl /opt/soft/nginx/ssl.bak
+
+<span class="cmd">## 重启 Tengine</span>
+/opt/soft/nginx/sbin/nginx -s stop
+sleep 2
+/opt/soft/nginx/sbin/nginx
+
+<span class="cmd">## 检查进程存在（不应崩溃）</span>
+ps aux | grep nginx | grep -v grep
+
+<span class="cmd">## 检查错误日志</span>
+grep "failed to list cert dir\|Error initializing" \
+  /opt/log/nginx/error.log | tail -5
+
+<span class="cmd">## 恢复目录</span>
+mv /opt/soft/nginx/ssl.bak /opt/soft/nginx/ssl</pre>
+        <div class="expect">✓ Tengine 正常启动（不崩溃）; error.log 有清晰错误信息; HTTP 请求仍可处理</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">06</span>
+    <span class="section-title">灰度发布验证</span>
+    <span class="badge badge-gray">灰度</span>
+  </div>
+  <div class="cases">
+
+    <div class="case">
+      <div class="case-head">
+        <span class="case-id">TC-18</span>
+        <div>
+          <div class="case-name">生产灰度发布检查清单</div>
+          <div class="case-desc">全面的发布前检查，在单节点验证后再全量发布</div>
+        </div>
+        <span class="case-status s-critical">关键</span>
+      </div>
+      <div class="case-body">
+        <div class="label">发布前检查</div>
+        <table>
+          <tr><th>检查项</th><th>命令/方法</th><th>预期结果</th></tr>
+          <tr>
+            <td>配置语法</td>
+            <td><code>nginx -t</code></td>
+            <td>syntax is ok</td>
+          </tr>
+          <tr>
+            <td>证书目录权限</td>
+            <td><code>ls -la /opt/soft/nginx/ssl/*/</code></td>
+            <td>work 用户可读</td>
+          </tr>
+          <tr>
+            <td>lfs 模块可用</td>
+            <td><code>luajit -e 'require "lfs"; print "ok"'</code></td>
+            <td>输出 ok</td>
+          </tr>
+          <tr>
+            <td>shared_dict 大小</td>
+            <td>nginx.conf 中的 ssl_certs 大小</td>
+            <td>≥ 域名数量 × 10KB × 3</td>
+          </tr>
+          <tr>
+            <td>error.log 级别</td>
+            <td>nginx.conf 中的 error_log 配置</td>
+            <td>warn 或 info（便于可观测）</td>
+          </tr>
+          <tr>
+            <td>回滚方案</td>
+            <td>set $acme_enabled off</td>
+            <td>单行切换，reload 后立即生效</td>
+          </tr>
+        </table>
+
+        <div class="label" style="margin-top:20px">发布后观察（前 30 分钟）</div>
+        <pre><span class="cmd">## 实时监控关键日志</span>
+tail -f /opt/log/nginx/error.log | \
+  grep --line-buffered -E \
+  "acme|SSL cert|ssl_cert|Cert|ERR|WARN|timer"
+
+<span class="cmd">## 每分钟检查证书指纹稳定性</span>
+watch -n60 "echo | openssl s_client \
+  -connect sre.example.com:443 \
+  -servername sre.example.com 2>/dev/null | \
+  openssl x509 -noout -dates -fingerprint"
+
+<span class="cmd">## 监控 Tengine 进程内存（shared_dict 不应持续增长）</span>
+watch -n10 "ps aux | grep nginx | grep worker | \
+  awk '{sum+=\$6} END{print \"RSS total:\",sum,\"KB\"}'"</pre>
+        <div class="tip">
+          <strong>回滚方案:</strong> 如检测到问题，在对应 server 块中设置 <code>set $acme_enabled off;</code> 并执行 <code>nginx -s reload</code>。立即回退到静态证书，无业务影响。
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <span class="section-num">A</span>
+    <span class="section-title">附录 — 测试用例优先级与执行顺序</span>
+    <span class="badge badge-unit">附录</span>
+  </div>
+  <table>
+    <tr>
+      <th>用例</th><th>名称</th><th>优先级</th><th>推荐阶段</th>
+    </tr>
+    <tr><td>TC-01</td><td>模块路径验证</td><td style="color:var(--red)">关键</td><td>部署前</td></tr>
+    <tr><td>TC-02</td><td>shared_dict 初始化</td><td style="color:var(--red)">关键</td><td>部署前</td></tr>
+    <tr><td>TC-04</td><td>SNI 握手验证</td><td style="color:var(--red)">关键</td><td>冒烟测试</td></tr>
+    <tr><td>TC-05</td><td>证书热重载（核心）</td><td style="color:var(--red)">关键</td><td>冒烟测试</td></tr>
+    <tr><td>TC-13</td><td>Reload 后缓存完整性</td><td style="color:var(--red)">关键</td><td>冒烟测试</td></tr>
+    <tr><td>TC-14</td><td>频繁 Reload 定时器</td><td style="color:var(--red)">关键</td><td>集成测试</td></tr>
+    <tr><td>TC-03</td><td>定时器单 Worker</td><td style="color:var(--orange)">高</td><td>集成测试</td></tr>
+    <tr><td>TC-06</td><td>静态域名行为</td><td style="color:var(--orange)">高</td><td>集成测试</td></tr>
+    <tr><td>TC-07</td><td>缓存失效降级</td><td style="color:var(--orange)">高</td><td>集成测试</td></tr>
+    <tr><td>TC-09</td><td>握手延迟基准</td><td style="color:var(--orange)">高</td><td>性能测试</td></tr>
+    <tr><td>TC-12</td><td>高并发峰值</td><td style="color:var(--orange)">高</td><td>性能测试</td></tr>
+    <tr><td>TC-15</td><td>Reload 不中断</td><td style="color:var(--orange)">高</td><td>集成测试</td></tr>
+    <tr><td>TC-16</td><td>损坏证书容错</td><td style="color:var(--orange)">高</td><td>混沌工程</td></tr>
+    <tr><td>TC-08</td><td>无 SNI 请求</td><td style="color:var(--yellow)">中</td><td>集成测试</td></tr>
+    <tr><td>TC-10</td><td>定时器抖动</td><td style="color:var(--yellow)">中</td><td>性能测试</td></tr>
+    <tr><td>TC-11</td><td>shared_dict 内存压力</td><td style="color:var(--yellow)">中</td><td>性能测试</td></tr>
+    <tr><td>TC-17</td><td>缺失目录启动</td><td style="color:var(--yellow)">中</td><td>混沌工程</td></tr>
+    <tr><td>TC-18</td><td>灰度发布检查清单</td><td style="color:var(--red)">关键</td><td>发布前</td></tr>
+  </table>
+</div>
+
+</body>
+</html>
